@@ -43,9 +43,16 @@ test('Chromium and Firefox MV3 manifests exist, have strict CSP, and reference v
   assert.ok(chromeManifest.permissions.includes('offscreen'));
   assert.ok(chromeManifest.permissions.includes('tabCapture'));
   assert.ok(fs.existsSync(path.join(extDir, chromeManifest.background.service_worker)));
+  assert.ok(Array.isArray(chromeManifest.background.scripts) && chromeManifest.background.scripts.length > 0);
+  for (const s of chromeManifest.background.scripts) {
+    assert.ok(fs.existsSync(path.join(extDir, s)), `Missing script ${s}`);
+  }
+  assert.ok(chromeManifest.browser_specific_settings?.gecko?.id);
 
-  assert.ok(firefoxManifest.background?.page);
-  assert.ok(fs.existsSync(path.join(extDir, firefoxManifest.background.page)));
+  assert.ok(Array.isArray(firefoxManifest.background?.scripts) && firefoxManifest.background.scripts.length > 0);
+  for (const s of firefoxManifest.background.scripts) {
+    assert.ok(fs.existsSync(path.join(extDir, s)), `Missing script ${s}`);
+  }
   assert.ok(firefoxManifest.browser_specific_settings?.gecko?.id);
 });
 
@@ -84,11 +91,17 @@ test('Built dist/chromium and dist/firefox packages match target manifests', () 
   const distFirefox = path.join(rootDir, 'dist', 'firefox');
 
   assert.ok(fs.existsSync(path.join(distChrome, 'manifest.json')), 'dist/chromium/manifest.json missing');
+  const chromeDistManifest = readJson(path.join(distChrome, 'manifest.json'));
+  assert.ok(chromeDistManifest.background?.service_worker);
+  assert.equal(chromeDistManifest.background?.scripts, undefined);
+  assert.equal(chromeDistManifest.browser_specific_settings, undefined);
   assert.ok(fs.existsSync(path.join(distChrome, 'offscreen', 'offscreen.html')));
   assert.ok(!fs.existsSync(path.join(distChrome, 'manifest.firefox.json')));
 
   assert.ok(fs.existsSync(path.join(distFirefox, 'manifest.json')), 'dist/firefox/manifest.json missing');
   const ffDistManifest = readJson(path.join(distFirefox, 'manifest.json'));
+  assert.ok(Array.isArray(ffDistManifest.background?.scripts) && ffDistManifest.background.scripts.length > 0);
+  assert.equal(ffDistManifest.background?.service_worker, undefined);
   assert.ok(ffDistManifest.browser_specific_settings?.gecko?.id);
   assert.ok(!fs.existsSync(path.join(distFirefox, 'offscreen', 'offscreen.html')));
 });

@@ -28,7 +28,8 @@
     "<all_urls>"
   ],
   "background": {
-    "page": "background/firefox-background.html"
+    "scripts": ["background/firefox-background.js"],
+    "type": "module"
   },
   "content_scripts": [
     {

@@ -37,6 +37,14 @@ async function syncSettingsToAllTabs(settings) {
 }
 
 readyPromise = (async () => {
+  if (!globalThis.ort) {
+    try {
+      const ortMod = await import('../wasm/ort.wasm.min.mjs');
+      globalThis.ort = ortMod.default || ortMod;
+    } catch {
+      // Falls back cleanly to Wiener DSP if wasm assets are not present yet
+    }
+  }
   const initial = await getStoredSettings();
   await host.init(initial);
 })();

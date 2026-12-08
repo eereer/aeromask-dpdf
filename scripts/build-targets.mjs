@@ -27,10 +27,21 @@ fs.rmSync(distDir, { recursive: true, force: true });
 // 1. Build Chromium MV3 bundle
 const chromiumOut = path.join(distDir, 'chromium');
 copyTree(extDir, chromiumOut, (rel) => {
+  if (rel === 'manifest.json') return false;
   if (rel === 'manifest.firefox.json') return false;
   if (rel === 'background/firefox-background.html') return false;
+  if (rel === 'background/firefox-background.js') return false;
   return true;
 });
+const chromiumManifest = JSON.parse(fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8'));
+if (chromiumManifest.background) {
+  delete chromiumManifest.background.scripts;
+}
+delete chromiumManifest.browser_specific_settings;
+fs.writeFileSync(
+  path.join(chromiumOut, 'manifest.json'),
+  `${JSON.stringify(chromiumManifest, null, 2)}\n`
+);
 
 // 2. Build Firefox / Gecko MV3 bundle
 const firefoxOut = path.join(distDir, 'firefox');
