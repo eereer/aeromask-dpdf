@@ -5,6 +5,8 @@ const el = {
   masterToggle: document.getElementById('masterToggle'),
   masterLabel: document.getElementById('masterLabel'),
   engineBadge: document.getElementById('engineBadge'),
+  micPermissionBanner: document.getElementById('micPermissionBanner'),
+  bannerGrantMicBtn: document.getElementById('bannerGrantMicBtn'),
   modelBanner: document.getElementById('modelBanner'),
 
   inputMeterFill: document.getElementById('inputMeterFill'),
@@ -92,6 +94,9 @@ function renderState(full) {
   }
 
   // Mic Status & Override Dropdown
+  const needsMicPermission = t.micPermission !== 'granted';
+  el.micPermissionBanner.classList.toggle('hidden', !needsMicPermission);
+
   el.micLed.className = 'led';
   if (t.micPermission === 'denied' || t.micMode === 'unavailable') {
     el.micLed.classList.add('led-red');
@@ -100,19 +105,19 @@ function renderState(full) {
   } else if (t.micMode === 'inline-iem') {
     el.micLed.classList.add('led-emerald');
     el.micModeBadge.textContent = 'Wired IEM Inline Mic Active';
-    el.grantMicBtn.classList.add('hidden');
+    el.grantMicBtn.classList.toggle('hidden', !needsMicPermission);
   } else if (t.micMode === 'on-device-fallback') {
     el.micLed.classList.add('led-cyan');
     el.micModeBadge.textContent = 'On-Device Mic Fallback (IEM Mic-less)';
-    el.grantMicBtn.classList.add('hidden');
+    el.grantMicBtn.classList.toggle('hidden', !needsMicPermission);
   } else if (t.micMode === 'manual') {
     el.micLed.classList.add('led-emerald');
     el.micModeBadge.textContent = 'Manual Mic Override Active';
-    el.grantMicBtn.classList.add('hidden');
+    el.grantMicBtn.classList.toggle('hidden', !needsMicPermission);
   } else {
     el.micLed.classList.add('led-amber');
     el.micModeBadge.textContent = t.activeMicLabel || 'Detecting Microphone...';
-    el.grantMicBtn.classList.toggle('hidden', t.micPermission === 'granted');
+    el.grantMicBtn.classList.toggle('hidden', !needsMicPermission);
   }
 
   const devices = t.micDevices || [];
@@ -218,7 +223,11 @@ function bindEvents() {
   });
 
   el.humToggle.addEventListener('change', () => {
-    void updateSettings({ humCancellerEnabled: el.humToggle.checked });
+    const enabled = el.humToggle.checked;
+    void updateSettings({ humCancellerEnabled: enabled });
+    if (enabled && currentTelemetry.micPermission !== 'granted') {
+      void extApi.sendMessage({ type: MSG.OPEN_MIC_SETUP });
+    }
   });
 
   el.humLatencySlider.addEventListener('input', () => {
@@ -238,7 +247,11 @@ function bindEvents() {
   });
 
   el.maskerToggle.addEventListener('change', () => {
-    void updateSettings({ maskerEnabled: el.maskerToggle.checked });
+    const enabled = el.maskerToggle.checked;
+    void updateSettings({ maskerEnabled: enabled });
+    if (enabled && currentTelemetry.micPermission !== 'granted') {
+      void extApi.sendMessage({ type: MSG.OPEN_MIC_SETUP });
+    }
   });
 
   for (const btn of el.maskerTypeBtns) {
@@ -272,17 +285,22 @@ function bindEvents() {
     if (res?.data) renderState(res.data);
   });
 
-  el.grantMicBtn.addEventListener('click', async () => {
-    await extApi.sendMessage({ type: MSG.OPEN_MIC_SETUP });
-  });
+  const openMicSetup = () => extApi.sendMessage({ type: MSG.OPEN_MIC_SETUP });
+  el.grantMicBtn.addEventListener('click', openMicSetup);
+  el.bannerGrantMicBtn.addEventListener('click', openMicSetup);
 
   for (const btn of el.presetBtns) {
     btn.addEventListener('click', async () => {
+      const presetId = btn.dataset.preset;
       const res = await extApi.sendMessage({
         type: MSG.APPLY_PRESET,
-        presetId: btn.dataset.preset,
+        presetId,
       });
       if (res?.data) renderState(res.data);
+      const needsMic = presetId === 'focus' || presetId === 'fanDrone' || presetId === 'noisyCall';
+      if (needsMic && currentTelemetry.micPermission !== 'granted') {
+        void extApi.sendMessage({ type: MSG.OPEN_MIC_SETUP });
+      }
     });
   }
 }

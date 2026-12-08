@@ -119,9 +119,12 @@ extApi.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case MSG.REFRESH_DEVICES:
-      case MSG.MIC_PERMISSION_GRANTED:
         await host.micManager.acquireRawRoomMic(host.settings.selectedMicId);
         sendResponse({ ok: true, data: host.getFullState() });
+        break;
+
+      case MSG.MIC_PERMISSION_GRANTED:
+        sendResponse({ ok: true, data: await host.onMicPermissionGranted() });
         break;
 
       case MSG.OPEN_MIC_SETUP:

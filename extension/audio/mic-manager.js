@@ -39,6 +39,18 @@ export class MicManager {
     } catch {
       // Firefox or restricted context may not support permissions.query({ name: 'microphone' })
     }
+
+    // Fallback for Firefox: non-empty audioinput labels indicate persistent mic permission was granted
+    try {
+      if (navigator?.mediaDevices?.enumerateDevices) {
+        const all = await navigator.mediaDevices.enumerateDevices();
+        const inputs = all.filter((d) => d.kind === 'audioinput');
+        const hasLabel = inputs.some((d) => Boolean(d.label && d.label.trim().length > 0));
+        this.permission = hasLabel ? 'granted' : 'prompt';
+        return this.permission;
+      }
+    } catch {}
+
     return this.permission;
   }
 
@@ -88,7 +100,7 @@ export class MicManager {
     return { device: def, mode: 'on-device-fallback' };
   }
 
-  async acquireRawRoomMic(selectedMicId = this.selectedMicId) {
+  async acquireRawRoomMic(selectedMicId = this.selectedMicId, { force = false } = {}) {
     this.selectedMicId = selectedMicId || 'auto';
     this.lastError = '';
 
@@ -100,8 +112,23 @@ export class MicManager {
       return null;
     }
 
-    await this.checkPermissionState();
+    if (!force) {
+      await this.checkPermissionState();
+    } else {
+      this.permission = 'granted';
+    }
+
     const inputs = await this.enumerateInputs();
+
+    // Hidden background pages / offscreen documents cannot display the browser permission dialog.
+    // Wait until the user grants access via permissions/mic-setup.html instead of hanging or failing silently.
+    if (!force && this.permission !== 'granted') {
+      this.mode = 'unavailable';
+      this.lastError = 'Click "Allow Microphone" to enable';
+      this._emit();
+      return null;
+    }
+
     const chosen = this._pickBestDevice(inputs, this.selectedMicId);
 
     const buildConstraints = (deviceId) => ({

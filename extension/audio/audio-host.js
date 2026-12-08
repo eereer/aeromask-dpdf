@@ -176,7 +176,7 @@ export class AudioHost {
     );
   }
 
-  async _syncRoomMicGraph(forceReacquire = false) {
+  async _syncRoomMicGraph(forceReacquire = false, { forceMicPrompt = false } = {}) {
     const needed = this._needRawRoomMic();
     if (!needed) {
       if (this.micSource) {
@@ -191,7 +191,9 @@ export class AudioHost {
 
     await this._ensureAudioContext();
     if (!this.micManager.stream || !this.micManager.stream.active || forceReacquire) {
-      const stream = await this.micManager.acquireRawRoomMic(this.settings.selectedMicId);
+      const stream = await this.micManager.acquireRawRoomMic(this.settings.selectedMicId, {
+        force: forceMicPrompt,
+      });
       if (!stream) return;
 
       if (this.micSource) {
@@ -203,6 +205,15 @@ export class AudioHost {
       this.micSource.connect(this.roomAnalyser);
       this.micSource.connect(this.nlmsNode);
     }
+  }
+
+  async onMicPermissionGranted() {
+    this.micManager.permission = 'granted';
+    await this._ensureAudioContext();
+    await this._syncRoomMicGraph(true, { forceMicPrompt: true });
+    this._syncControlLoop();
+    this._broadcastTelemetry();
+    return this.getFullState();
   }
 
   _syncControlLoop() {

@@ -32,9 +32,11 @@ extApi.onMessage.addListener((message, _sender, sendResponse) => {
         sendResponse({ ok: true, data: host.getFullState() });
         break;
       case MSG.REFRESH_DEVICES:
-      case MSG.MIC_PERMISSION_GRANTED:
         await host.micManager.acquireRawRoomMic(host.settings.selectedMicId);
         sendResponse({ ok: true, data: host.getFullState() });
+        break;
+      case MSG.MIC_PERMISSION_GRANTED:
+        sendResponse({ ok: true, data: await host.onMicPermissionGranted() });
         break;
       default:
         sendResponse({ ok: false, error: `Unknown offscreen message: ${message.type}` });

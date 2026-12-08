@@ -19,8 +19,9 @@ async function requestMic() {
     const label = track?.label || 'Default Microphone';
     for (const t of stream.getTracks()) t.stop();
 
-    await extApi.sendMessage({ type: MSG.MIC_PERMISSION_GRANTED });
-    statusBox.textContent = `Permission granted (${label}). You can close this tab and reopen the AeroMask DPDF popup.`;
+    const res = await extApi.sendMessage({ type: MSG.MIC_PERMISSION_GRANTED });
+    const detectedLabel = res?.data?.telemetry?.activeMicLabel || label;
+    statusBox.textContent = `Permission granted (${detectedLabel}). You can close this tab and reopen the AeroMask DPDF popup.`;
     grantBtn.textContent = 'Access Granted — Close Tab';
     grantBtn.onclick = () => window.close();
   } catch (err) {

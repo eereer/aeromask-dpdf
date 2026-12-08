@@ -112,6 +112,36 @@ body {
   box-shadow: 0 0 8px var(--emerald);
 }
 
+/* Microphone Permission Banner */
+.mic-perm-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(16, 232, 165, 0.1);
+  border: 1px solid rgba(16, 232, 165, 0.45);
+}
+
+.mic-perm-text {
+  font-size: 11px;
+  color: #d1fae5;
+  line-height: 1.3;
+}
+
+.perm-cta-btn {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--emerald), var(--cyan));
+  color: #061217;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Model setup hint */
 .model-banner {
   display: flex;

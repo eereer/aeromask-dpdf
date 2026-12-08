@@ -78,11 +78,12 @@
       <div class="badge">AeroMask DPDF :: Raw Room Capture</div>
       <h1>Enable Microphone Access</h1>
       <p>
-        Chromium extensions cannot show a microphone permission prompt from an offscreen audio host.
-        Grant access once here so AeroMask DPDF can detect your wired IEM inline mic (or fall back
-        automatically to your on-device microphone) with raw capture enabled.
+        Browser extensions cannot display a microphone permission prompt from a hidden background page
+        or offscreen audio host. Click <strong>Allow Microphone Access</strong> below (in Firefox,
+        check <strong>"Remember this decision"</strong> and click <strong>Allow</strong>) so
+        AeroMask DPDF can detect your wired IEM inline mic or fall back to your on-device mic.
       </p>
-      <button id="grantBtn" type="button">Grant Raw Microphone Access</button>
+      <button id="grantBtn" type="button">Allow Microphone Access</button>
       <div id="statusBox" class="status">Waiting for permission...</div>
     </main>
     <script type="module" src="mic-setup.js"></script>

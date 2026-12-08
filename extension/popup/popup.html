@@ -26,6 +26,14 @@
         </label>
       </header>
 
+      <!-- Microphone Permission Prompt Banner -->
+      <div class="mic-perm-banner" id="micPermissionBanner">
+        <div class="mic-perm-text">
+          <strong>Microphone permission required</strong> for IEM detection, Hum Canceller, and Ambient Masker.
+        </div>
+        <button class="perm-cta-btn" id="bannerGrantMicBtn" type="button">Allow Microphone</button>
+      </div>
+
       <!-- Optional Model Setup Hint -->
       <div class="model-banner hidden" id="modelBanner">
         <span class="banner-dot"></span>
@@ -82,7 +90,7 @@
             <span class="mic-mode-badge" id="micModeBadge">Detecting Mic...</span>
           </div>
           <div class="mic-actions">
-            <button class="mini-btn hidden" id="grantMicBtn" type="button">Grant Mic Access</button>
+            <button class="mini-btn" id="grantMicBtn" type="button">Allow Mic</button>
             <button class="icon-btn" id="refreshMicBtn" type="button" title="Rescan Audio Devices">↻</button>
           </div>
         </div>
