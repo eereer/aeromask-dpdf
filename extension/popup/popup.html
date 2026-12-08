@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroMask DPDF</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="rack">
+      <!-- Header -->
+      <header class="header">
+        <div class="brand">
+          <img class="brand-icon" src="../icons/icon32.png" alt="AeroMask DPDF" width="26" height="26" />
+          <div>
+            <div class="brand-title">AeroMask <span class="accent">DPDF</span></div>
+            <div class="brand-sub" id="engineBadge">Initializing WASM SIMD...</div>
+          </div>
+        </div>
+        <label class="power-switch" title="Master DSP Bypass / Enable">
+          <input type="checkbox" id="masterToggle" />
+          <span class="power-track">
+            <span class="power-led"></span>
+            <span class="power-label" id="masterLabel">ON</span>
+          </span>
+        </label>
+      </header>
+
+      <!-- Optional Model Setup Hint -->
+      <div class="model-banner hidden" id="modelBanner">
+        <span class="banner-dot"></span>
+        <span>
+          Running fallback Wiener DSP. Drop <code>dpdfnet_baseline_bt_qint8.onnx</code> into
+          <code>models/</code> via <code>scripts/export_model.sh</code> for neural separation.
+        </span>
+      </div>
+
+      <!-- Live Telemetry & Meters -->
+      <section class="panel telemetry-panel">
+        <div class="meter-row">
+          <div class="meter-label">IN</div>
+          <div class="meter-track">
+            <div class="meter-fill meter-in" id="inputMeterFill"></div>
+          </div>
+          <div class="meter-db" id="inputDbVal">-90.0 dB</div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-label">OUT</div>
+          <div class="meter-track">
+            <div class="meter-fill meter-out" id="outputMeterFill"></div>
+          </div>
+          <div class="meter-db" id="outputDbVal">-90.0 dB</div>
+        </div>
+        <div class="stats-strip">
+          <div class="stat-pill">
+            <span class="stat-k">CPU INFER</span>
+            <span class="stat-v" id="inferTimeVal">0.0 ms</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-k">BATCH / STATE</span>
+            <span class="stat-v" id="batchStateVal">B=0 · 0 KB</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-k">SAMPLE RATE</span>
+            <span class="stat-v">48k ↔ 16k</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Presets -->
+      <section class="presets-row">
+        <button class="preset-btn" data-preset="focus" type="button">Focus / Study</button>
+        <button class="preset-btn" data-preset="noisyCall" type="button">Noisy Call Mode</button>
+        <button class="preset-btn" data-preset="fanDrone" type="button">Fan / AC Drone</button>
+      </section>
+
+      <!-- Active Microphone Detection & Override -->
+      <section class="panel mic-panel">
+        <div class="mic-top">
+          <div class="mic-heading">
+            <span class="led" id="micLed"></span>
+            <span class="mic-mode-badge" id="micModeBadge">Detecting Mic...</span>
+          </div>
+          <div class="mic-actions">
+            <button class="mini-btn hidden" id="grantMicBtn" type="button">Grant Mic Access</button>
+            <button class="icon-btn" id="refreshMicBtn" type="button" title="Rescan Audio Devices">↻</button>
+          </div>
+        </div>
+        <div class="mic-select-wrap">
+          <select id="micSelect" aria-label="Active Microphone">
+            <option value="auto">Auto (Wired IEM Inline → On-Device Mic Fallback)</option>
+          </select>
+        </div>
+        <div class="mic-hint" id="micHint">
+          Raw room capture: echoCancellation=false, noiseSuppression=false, AGC=false
+        </div>
+      </section>
+
+      <!-- 4 Independent Audio Modules -->
+      <main class="modules-stack">
+        <!-- Module 1: Outgoing Personal Voice Denoiser -->
+        <article class="module-card" data-module="outgoing">
+          <div class="module-head">
+            <div>
+              <div class="module-title">
+                <span class="mod-num">01</span> Outgoing Voice Denoiser
+              </div>
+              <div class="module-desc">fast-dpdfnet mic cleanup for Meet, Zoom &amp; Discord</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="outgoingToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </article>
+
+        <!-- Module 2: Incoming Call / Tab Noise Removal -->
+        <article class="module-card" data-module="incoming">
+          <div class="module-head">
+            <div>
+              <div class="module-title">
+                <span class="mod-num">02</span> Incoming Tab / Call Denoiser
+              </div>
+              <div class="module-desc" id="incomingDesc">
+                Capture active tab audio &amp; strip remote background noise
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="incomingToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </article>
+
+        <!-- Module 3: Environmental Predictive Hum Canceller -->
+        <article class="module-card" data-module="hum">
+          <div class="module-head">
+            <div>
+              <div class="module-title">
+                <span class="mod-num">03</span> Predictive Hum Canceller
+              </div>
+              <div class="module-desc">NLMS 50–250 Hz AC / fan drone phase cancellation</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="humToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="module-controls" id="humControls">
+            <div class="control-row">
+              <span class="ctrl-label">Latency Offset</span>
+              <input type="range" id="humLatencySlider" min="0" max="25" step="0.1" value="4.5" />
+              <span class="ctrl-val" id="humLatencyVal">4.5 ms</span>
+            </div>
+            <div class="control-row">
+              <span class="ctrl-label">Cancel Depth</span>
+              <input type="range" id="humStrengthSlider" min="0" max="1.2" step="0.05" value="0.85" />
+              <span class="ctrl-val" id="humStrengthVal">85%</span>
+            </div>
+            <div class="control-row control-split">
+              <span class="ctrl-label">Wave Polarity</span>
+              <button class="pill-toggle active" id="humPhaseBtn" type="button">
+                Phase Invert: ON (180°)
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Module 4: Dynamic Adaptive Ambient Masker -->
+        <article class="module-card" data-module="masker">
+          <div class="module-head">
+            <div>
+              <div class="module-title">
+                <span class="mod-num">04</span> Dynamic Ambient Masker
+              </div>
+              <div class="module-desc" id="maskerTelemetry">
+                Scales masking level &amp; LPF cutoff with room chatter
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="maskerToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="module-controls" id="maskerControls">
+            <div class="segmented" id="maskerTypeGroup">
+              <button type="button" class="seg-btn active" data-mask="brown">Brown</button>
+              <button type="button" class="seg-btn" data-mask="pink">Pink</button>
+              <button type="button" class="seg-btn" data-mask="rain">Soft Rain</button>
+            </div>
+            <div class="control-row">
+              <span class="ctrl-label">Max Level</span>
+              <input type="range" id="maskerMaxSlider" min="0.05" max="0.85" step="0.01" value="0.35" />
+              <span class="ctrl-val" id="maskerMaxVal">35%</span>
+            </div>
+            <div class="control-row">
+              <span class="ctrl-label">Chatter Sens</span>
+              <input type="range" id="maskerSensSlider" min="0.1" max="1.0" step="0.02" value="0.72" />
+              <span class="ctrl-val" id="maskerSensVal">72%</span>
+            </div>
+          </div>
+        </article>
+      </main>
+
+      <!-- Hearing Protection Brick-Wall Limiter Footer -->
+      <footer class="limiter-footer">
+        <div class="limiter-left">
+          <span class="led led-amber" id="limiterLed"></span>
+          <span>IEM Hearing Protection Brick-Wall Limiter</span>
+        </div>
+        <div class="limiter-right">
+          <span class="gr-val" id="limiterGrVal">0.0 dB GR</span>
+          <select id="limiterCeilingSelect" aria-label="Limiter Ceiling">
+            <option value="-3">-3 dB</option>
+            <option value="-6" selected>-6 dB</option>
+            <option value="-12">-12 dB</option>
+          </select>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+extension/wasm/*.wasm
+extension/wasm/*.mjs
+extension/wasm/ort.wasm.min.js
+extension/models/*.onnx
+.DS_Store
+Thumbs.db

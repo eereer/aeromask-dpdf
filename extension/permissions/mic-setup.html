@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroMask DPDF — Microphone Permission Setup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c0f14;
+        --card: #141922;
+        --border: #252e3d;
+        --accent: #10e8a5;
+        --cyan: #22d3ee;
+        --text: #e8eef7;
+        --muted: #8b98ad;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at top, #131b28, var(--bg));
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: min(460px, 90vw);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 10px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      button {
+        width: 100%;
+        padding: 12px 16px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent), var(--cyan));
+        color: #061217;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .status {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #0d121a;
+        border: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge">AeroMask DPDF :: Raw Room Capture</div>
+      <h1>Enable Microphone Access</h1>
+      <p>
+        Chromium extensions cannot show a microphone permission prompt from an offscreen audio host.
+        Grant access once here so AeroMask DPDF can detect your wired IEM inline mic (or fall back
+        automatically to your on-device microphone) with raw capture enabled.
+      </p>
+      <button id="grantBtn" type="button">Grant Raw Microphone Access</button>
+      <div id="statusBox" class="status">Waiting for permission...</div>
+    </main>
+    <script type="module" src="mic-setup.js"></script>
+  </body>
+</html>

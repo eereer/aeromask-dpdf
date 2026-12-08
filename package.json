@@ -1,0 +1,17 @@
+{
+  "name": "aeromask-dpdf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AeroMask DPDF — Cross-browser real-time neural speech enhancement (fast-dpdfnet + onnxruntime-web) and environmental noise masking for wired IEMs.",
+  "scripts": {
+    "setup:wasm": "node scripts/copy-ort-wasm.mjs",
+    "setup:icons": "node scripts/generate-icons.mjs",
+    "build": "node scripts/build-targets.mjs",
+    "test": "node --test tests/dsp.test.mjs tests/extension.test.mjs",
+    "verify": "node scripts/verify-extension.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.21.0"
+  }
+}
